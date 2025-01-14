@@ -1,101 +1,208 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState, ChangeEvent } from 'react';
+import { decodeQR } from '@/lib/api';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  QrCode,
+  Upload,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+} from 'lucide-react';
+import Image from 'next/image';
+
+interface DecodedResult {
+  data: string;
+  type: string;
+}
+
+interface ApiResponse {
+  results?: DecodedResult[];
+  error?: string;
+}
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [decodedData, setDecodedData] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFile(file);
+    }
+  };
+
+  const handleFile = (file: File) => {
+    setSelectedFile(file);
+    setDecodedData(null);
+    setError(null);
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFile(file);
+    }
+  };
+
+  const handleDecode = async () => {
+    if (!selectedFile) {
+      setError('Please select a file first.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result: ApiResponse = await decodeQR(selectedFile);
+      if (result.error) {
+        setError(result.error);
+      } else if (result.results && result.results.length > 0) {
+        setDecodedData(result.results[0].data);
+      }
+    } catch (err) {
+      setError('Failed to decode the QR code.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 px-4 py-6 sm:py-12 md:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl">
+        <Card className="bg-white/80 shadow backdrop-blur-sm transition-all duration-300 hover:shadow-blue-100">
+          <CardHeader className="space-y-3 px-4 pb-4 text-center sm:px-6">
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-blue-500 opacity-10 blur-2xl"></div>
+              <div className="relative mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-blue-500 to-purple-500 sm:mb-6 sm:h-16 sm:w-16">
+                <QrCode className="h-6 w-6 text-white sm:h-8 sm:w-8" />
+              </div>
+            </div>
+            <CardTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-3xl md:text-4xl">
+              QR Code Decoder
+            </CardTitle>
+            <CardDescription className="mx-auto max-w-md text-base text-gray-600 sm:text-lg">
+              Transform your QR codes into readable content instantly
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-6 px-4 sm:space-y-8 sm:px-6">
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`border-3 rounded-xl border-dashed p-4 text-center transition-all duration-300 sm:p-8 ${
+                isDragging
+                  ? 'border-blue-500 bg-blue-50'
+                  : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
+              }`}
+            >
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+                id="file-upload"
+              />
+              <label
+                htmlFor="file-upload"
+                className="flex cursor-pointer flex-col items-center gap-3 sm:gap-4"
+              >
+                <div className="rounded-full bg-blue-100 p-3 sm:p-4">
+                  <Upload className="h-6 w-6 text-blue-600 sm:h-8 sm:w-8" />
+                </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <p className="text-sm font-medium text-blue-600 sm:text-base">
+                    {selectedFile ? selectedFile.name : 'Choose a file'}
+                  </p>
+                  <p className="text-xs text-gray-500 sm:text-sm">
+                    or drag and drop your QR code image here
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {previewUrl && (
+              <div className="group relative">
+                <div className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-r from-blue-100 to-purple-100 opacity-75 blur-xl"></div>
+                <div className="relative flex justify-center rounded-xl bg-white/50 p-3 backdrop-blur-sm sm:p-4">
+                  <Image
+                    src={previewUrl}
+                    alt="Preview"
+                    width={256}
+                    height={256}
+                    className="max-h-48 rounded-lg object-contain transition-transform duration-300 group-hover:scale-105 sm:max-h-64"
+                  />
+                </div>
+              </div>
+            )}
+
+            <Button
+              onClick={handleDecode}
+              disabled={!selectedFile || isLoading}
+              className="h-10 w-full bg-gradient-to-r from-blue-500 to-purple-500 text-sm transition-all duration-300 hover:from-blue-600 hover:to-purple-600 sm:h-12 sm:text-base"
+            >
+              {isLoading ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Decoding...</span>
+                </div>
+              ) : (
+                'Decode QR Code'
+              )}
+            </Button>
+
+            {error && (
+              <Alert
+                variant="destructive"
+                className="animate-slide-up text-sm sm:text-base"
+              >
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {decodedData && (
+              <Alert className="animate-slide-up border-green-200 bg-gradient-to-r from-green-50 to-emerald-50">
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <AlertDescription className="text-sm text-green-800 sm:text-base">
+                  <span className="font-semibold">Decoded Content:</span>{' '}
+                  <span className="font-mono break-all rounded bg-white/50 px-2 py-1">
+                    {decodedData}
+                  </span>
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
