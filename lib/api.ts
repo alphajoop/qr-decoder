@@ -1,16 +1,32 @@
-import axios from 'axios';
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'https://jsonplaceholder.typicode.com';
 
-const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
-});
+// Récupère tous les utilisateurs
+export async function fetchAllUsers() {
+  try {
+    const res = await fetch(`${BASE_URL}/users`);
+    if (!res.ok) {
+      throw new Error('Erreur lors du chargement des utilisateurs');
+    }
+    return res.json();
+  } catch (error) {
+    console.error('Erreur API:', error);
+    throw new Error('Erreur de connexion. Veuillez réessayer plus tard.');
+  }
+}
 
-export const decodeQR = async (file: File) => {
-  const formData = new FormData();
-  formData.append('file', file);
-
-  const response = await api.post('/decode-qr/', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-
-  return response.data;
-};
+// Récupère un utilisateur par son ID
+export async function fetchUserById(id: string) {
+  try {
+    const res = await fetch(`${BASE_URL}/users/${id}`);
+    if (!res.ok) {
+      throw new Error('Utilisateur non trouvé');
+    }
+    return res.json();
+  } catch (error) {
+    console.error('Erreur API:', error);
+    throw new Error(
+      "Erreur lors de la récupération des détails de l'utilisateur",
+    );
+  }
+}
