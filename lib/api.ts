@@ -1,32 +1,26 @@
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'https://jsonplaceholder.typicode.com';
-
-// Récupère tous les utilisateurs
-export async function fetchAllUsers() {
+export async function decodeQrCode(formData: FormData) {
   try {
-    const res = await fetch(`${BASE_URL}/users`);
-    if (!res.ok) {
-      throw new Error('Erreur lors du chargement des utilisateurs');
-    }
-    return res.json();
-  } catch (error) {
-    console.error('Erreur API:', error);
-    throw new Error('Erreur de connexion. Veuillez réessayer plus tard.');
-  }
-}
-
-// Récupère un utilisateur par son ID
-export async function fetchUserById(id: string) {
-  try {
-    const res = await fetch(`${BASE_URL}/users/${id}`);
-    if (!res.ok) {
-      throw new Error('Utilisateur non trouvé');
-    }
-    return res.json();
-  } catch (error) {
-    console.error('Erreur API:', error);
-    throw new Error(
-      "Erreur lors de la récupération des détails de l'utilisateur",
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/read-qr-code/`,
+      {
+        method: 'POST',
+        body: formData,
+      },
     );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const error = data[0]?.symbol[0]?.error || 'Failed to decode QR code.';
+      throw new Error(error);
+    }
+
+    return data;
+  } catch (error) {
+    console.error('API Error:', error);
+    if (error instanceof Error) {
+      throw new Error(`Connection error: ${error.message}`);
+    }
+    throw new Error('An unknown error occurred during QR code decoding.');
   }
 }
