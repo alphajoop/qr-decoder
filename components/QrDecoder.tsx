@@ -54,6 +54,8 @@ export default function QrDecoder() {
   };
 
   const handleFileSelect = (file: File) => {
+    setDecodedData(null);
+    setError(null);
     if (validateFile(file)) {
       setSelectedFile(file);
     } else {
