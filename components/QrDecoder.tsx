@@ -11,6 +11,7 @@ import {
   Copy,
   Download,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useState, useTransition } from 'react';
 import { decodeQrCode } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,7 @@ export default function QrDecoder() {
       setSelectedFile(file);
     } else {
       setSelectedFile(null);
+      toast.error('Invalid file. Please select a valid image file.');
     }
   };
 
@@ -94,24 +96,30 @@ export default function QrDecoder() {
 
         if (result && result[0]?.symbol[0]?.data) {
           setDecodedData(result);
+          toast.success('QR code decoded successfully');
         } else {
-          setError(
+          const errorMessage = (
             result[0]?.symbol[0]?.error ||
-              'Could not decode QR code from the image.',
-          );
+            'Could not decode QR code from the image.'
+          ).replace(/\//g, ' or ');
+          setError(errorMessage);
+          toast.error(errorMessage);
         }
       } catch (err) {
-        setError(
+        const errorMessage = (
           err instanceof Error
             ? err.message
-            : 'An unexpected error occurred while processing the image.',
-        );
+            : 'An unexpected error occurred while processing the image.'
+        ).replace(/\//g, ' or ');
+        setError(errorMessage);
+        toast.error(errorMessage);
       }
     });
   };
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
+    toast.success('Text copied to clipboard');
   };
 
   const downloadAsText = (text: string) => {
@@ -122,6 +130,7 @@ export default function QrDecoder() {
     a.download = 'qr-code-content.txt';
     a.click();
     URL.revokeObjectURL(url);
+    toast.success('Text downloaded successfully');
   };
 
   const getContentType = (data: string) => {
