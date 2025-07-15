@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import type { DecodedResult } from '@/types/qr';
+import Image from 'next/image';
 
 export default function QrDecoder() {
   const [decodedData, setDecodedData] = useState<DecodedResult[] | null>(null);
@@ -36,6 +37,7 @@ export default function QrDecoder() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const validateFile = (file: File) => {
@@ -56,11 +58,25 @@ export default function QrDecoder() {
   const handleFileSelect = (file: File) => {
     setDecodedData(null);
     setError(null);
+
     if (validateFile(file)) {
       setSelectedFile(file);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
     } else {
       setSelectedFile(null);
+      setPreviewUrl(null);
       toast.error('Invalid file. Please select a valid image file.');
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setValidationError(null);
+    // Also revoke the object URL to avoid memory leaks
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
     }
   };
 
@@ -167,64 +183,84 @@ export default function QrDecoder() {
           <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="file-upload">Image File</Label>
-              <div
-                className={`relative rounded-lg border-2 border-dashed transition-colors ${
-                  dragOver
-                    ? 'border-primary bg-primary/5'
-                    : 'border-muted-foreground/25 hover:border-muted-foreground/50'
-                }`}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-              >
-                <div className="flex flex-col items-center justify-center px-6 py-10">
-                  <Upload className="text-muted-foreground mb-6 h-10 w-10" />
-                  <div className="mb-4 text-center">
-                    <Label
-                      htmlFor="file-upload"
-                      className="absolute top-1/2 left-1/2 flex h-full w-full -translate-x-1/2 -translate-y-1/2 transform cursor-pointer flex-wrap items-center justify-center"
-                    >
-                      <span className="text-primary hover:text-primary/80 text-sm font-medium">
-                        Click to upload
-                      </span>
-                      <span className="text-muted-foreground text-sm">
-                        {' '}
-                        or drag and drop
-                      </span>
-                    </Label>
-                    <Input
-                      id="file-upload"
-                      type="file"
-                      className="hidden"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          handleFileSelect(file);
-                        }
-                      }}
+              {previewUrl ? (
+                <div className="space-y-4">
+                  <div className="border-muted relative mx-auto h-48 w-48 rounded-lg border">
+                    <Image
+                      src={previewUrl}
+                      alt="QR Code Preview"
+                      fill
+                      className="object-contain"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     />
                   </div>
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    PNG, JPG, GIF, WebP up to 5MB
-                  </p>
+                  <div className="bg-muted flex items-center justify-between rounded-lg p-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <span className="truncate">{selectedFile?.name}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoveFile}
+                      className="text-destructive hover:bg-destructive/10 h-auto p-1"
+                    >
+                      <XCircle className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div
+                  className={`relative rounded-lg border-2 border-dashed transition-colors ${
+                    dragOver
+                      ? 'border-primary bg-primary/5'
+                      : 'border-muted-foreground/25 hover:border-muted-foreground/50'
+                  }`}
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                >
+                  <div className="flex flex-col items-center justify-center px-6 py-10">
+                    <Upload className="text-muted-foreground mb-6 h-10 w-10" />
+                    <div className="mb-4 text-center">
+                      <Label
+                        htmlFor="file-upload"
+                        className="absolute top-1/2 left-1/2 flex h-full w-full -translate-x-1/2 -translate-y-1/2 transform cursor-pointer flex-wrap items-center justify-center"
+                      >
+                        <span className="text-primary hover:text-primary/80 text-sm font-medium">
+                          Click to upload
+                        </span>
+                        <span className="text-muted-foreground text-sm">
+                          {' '}
+                          or drag and drop
+                        </span>
+                      </Label>
+                      <Input
+                        id="file-upload"
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleFileSelect(file);
+                          }
+                        }}
+                      />
+                    </div>
+                    <p className="text-muted-foreground mt-2 text-xs">
+                      PNG, JPG, GIF, WebP up to 5MB
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <p className="text-muted-foreground text-sm">
                 Upload an image containing a QR code to decode its content
               </p>
 
-              {validationError && (
+              {validationError && !selectedFile && (
                 <p className="text-destructive text-sm">{validationError}</p>
-              )}
-
-              {selectedFile && (
-                <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  Selected: {selectedFile.name} (
-                  {Math.round(selectedFile.size / 1024)} KB)
-                </div>
               )}
             </div>
 
