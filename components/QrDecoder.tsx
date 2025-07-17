@@ -324,21 +324,17 @@ export default function QrDecoder() {
                     <Separator />
 
                     <div className="space-y-2">
-                      <Label className="text-sm font-medium">
-                        Decoded Content:
-                      </Label>
-                      <div className="relative">
-                        <Textarea
-                          value={symbol.data}
-                          readOnly
-                          className="min-h-[100px] resize-none font-mono text-sm"
-                        />
-                        <div className="absolute top-2 right-2 flex gap-1">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-sm font-medium">
+                          Decoded Content:
+                        </Label>
+                        <div className="flex gap-1">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => copyToClipboard(symbol.data)}
                             className="h-8 w-8 p-0"
+                            title="Copy to clipboard"
                           >
                             <Copy className="h-4 w-4" />
                           </Button>
@@ -347,11 +343,17 @@ export default function QrDecoder() {
                             size="sm"
                             onClick={() => downloadAsText(symbol.data)}
                             className="h-8 w-8 p-0"
+                            title="Download as text"
                           >
                             <Download className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
+                      <Textarea
+                        value={symbol.data}
+                        readOnly
+                        className="min-h-[100px] w-full resize-none font-mono text-sm"
+                      />
                     </div>
 
                     <div className="text-muted-foreground text-xs">
