@@ -12,7 +12,7 @@ import {
   Download,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState, useTransition } from 'react';
+import { useState, useRef, useEffect, useTransition } from 'react';
 import { decodeQrCode } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +33,13 @@ import Image from 'next/image';
 
 export default function QrDecoder() {
   const [decodedData, setDecodedData] = useState<DecodedResult[] | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (decodedData && resultsRef.current) {
+      resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [decodedData]);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition();
@@ -294,77 +301,79 @@ export default function QrDecoder() {
       </Card>
 
       {decodedData && (
-        <Card className="from-background to-muted/20 bg-gradient-to-br">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-500" />
-              <CardTitle className="text-xl">Decoded Successfully</CardTitle>
-            </div>
-            <CardDescription>
-              QR code content has been successfully extracted
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {decodedData[0].symbol.map((symbol, index) => (
-              <div key={index} className="space-y-3">
-                {symbol.error ? (
-                  <Alert variant="destructive">
-                    <XCircle className="h-4 w-4" />
-                    <AlertDescription>{symbol.error}</AlertDescription>
-                  </Alert>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary">
-                        {getContentType(symbol.data)}
-                      </Badge>
-                      <Badge variant="outline">{decodedData[0].type}</Badge>
-                    </div>
-
-                    <Separator />
-
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-sm font-medium">
-                          Decoded Content:
-                        </Label>
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => copyToClipboard(symbol.data)}
-                            className="h-8 w-8 p-0"
-                            title="Copy to clipboard"
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => downloadAsText(symbol.data)}
-                            className="h-8 w-8 p-0"
-                            title="Download as text"
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      <Textarea
-                        value={symbol.data}
-                        readOnly
-                        className="min-h-[100px] w-full resize-none font-mono text-sm"
-                      />
-                    </div>
-
-                    <div className="text-muted-foreground text-xs">
-                      Characters: {symbol.data.length}
-                    </div>
-                  </div>
-                )}
+        <div ref={resultsRef} className="scroll-mt-24">
+          <Card className="from-background to-muted/20 bg-gradient-to-br">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-5 w-5 text-green-500" />
+                <CardTitle className="text-xl">Decoded Successfully</CardTitle>
               </div>
-            ))}
-          </CardContent>
-        </Card>
+              <CardDescription>
+                QR code content has been successfully extracted
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {decodedData[0].symbol.map((symbol, index) => (
+                <div key={index} className="space-y-3">
+                  {symbol.error ? (
+                    <Alert variant="destructive">
+                      <XCircle className="h-4 w-4" />
+                      <AlertDescription>{symbol.error}</AlertDescription>
+                    </Alert>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary">
+                          {getContentType(symbol.data)}
+                        </Badge>
+                        <Badge variant="outline">{decodedData[0].type}</Badge>
+                      </div>
+
+                      <Separator />
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-sm font-medium">
+                            Decoded Content:
+                          </Label>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyToClipboard(symbol.data)}
+                              className="h-8 w-8 p-0"
+                              title="Copy to clipboard"
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => downloadAsText(symbol.data)}
+                              className="h-8 w-8 p-0"
+                              title="Download as text"
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                        <Textarea
+                          value={symbol.data}
+                          readOnly
+                          className="min-h-[100px] w-full resize-none font-mono text-sm"
+                        />
+                      </div>
+
+                      <div className="text-muted-foreground text-xs">
+                        Characters: {symbol.data.length}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
