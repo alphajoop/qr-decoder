@@ -10,6 +10,10 @@ import {
   XCircle,
   Copy,
   Download,
+  Wifi,
+  Eye,
+  EyeOff,
+  WifiOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState, useRef, useEffect, useTransition } from 'react';
@@ -31,21 +35,25 @@ import { Badge } from '@/components/ui/badge';
 import type { DecodedResult } from '@/types/qr';
 import Image from 'next/image';
 
+interface WiFiCredentials {
+  ssid: string;
+  password: string;
+  security: 'WPA' | 'WEP' | 'nopass';
+  hidden?: boolean;
+}
+
 export default function QrDecoder() {
   const [decodedData, setDecodedData] = useState<DecodedResult[] | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (decodedData && resultsRef.current) {
-      resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [decodedData]);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [wifiCredentials, setWifiCredentials] =
+    useState<WiFiCredentials | null>(null);
 
   const validateFile = (file: File) => {
     try {
@@ -106,6 +114,28 @@ export default function QrDecoder() {
     setDragOver(false);
   };
 
+  const parseWiFiQR = (data: string): WiFiCredentials | null => {
+    // Format: WIFI:S:<SSID>;T:<WPA|WEP|nopass>;P:<password>;H:true;;
+    const wifiRegex = /^WIFI:S:([^;]+);T:([^;]+);(?:P:([^;]*);)?(H:true)?/i;
+    const match = data.match(wifiRegex);
+
+    if (!match) return null;
+
+    return {
+      ssid: match[1],
+      security: (match[2] as 'WPA' | 'WEP' | 'nopass') || 'nopass',
+      password: match[3] || '',
+      hidden: !!match[4],
+    };
+  };
+
+  const copyWiFiPassword = () => {
+    if (wifiCredentials?.password) {
+      navigator.clipboard.writeText(wifiCredentials.password);
+      toast.success('WiFi password copied to clipboard');
+    }
+  };
+
   const onSubmit = async () => {
     if (!selectedFile) return;
 
@@ -113,6 +143,7 @@ export default function QrDecoder() {
       try {
         setError(null);
         setDecodedData(null);
+        setWifiCredentials(null);
 
         const formData = new FormData();
         formData.append('file', selectedFile);
@@ -120,6 +151,14 @@ export default function QrDecoder() {
         const result = await decodeQrCode(formData);
 
         if (result && result[0]?.symbol[0]?.data) {
+          const qrData = result[0].symbol[0].data;
+
+          // Check if it's a WiFi QR code
+          const wifiData = parseWiFiQR(qrData);
+          if (wifiData) {
+            setWifiCredentials(wifiData);
+          }
+
           setDecodedData(result);
           toast.success('QR code decoded successfully');
         } else {
@@ -159,15 +198,21 @@ export default function QrDecoder() {
   };
 
   const getContentType = (data: string) => {
+    if (data.startsWith('WIFI:')) return 'WiFi';
     if (data.startsWith('http://') || data.startsWith('https://')) return 'URL';
     if (data.startsWith('mailto:')) return 'Email';
     if (data.startsWith('tel:')) return 'Phone';
     if (data.startsWith('sms:')) return 'SMS';
-    if (data.includes('WIFI:')) return 'WiFi';
     if (data.includes('VCARD') || data.includes('BEGIN:VCARD'))
       return 'Contact';
     return 'Text';
   };
+
+  useEffect(() => {
+    if (decodedData && resultsRef.current) {
+      resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [decodedData]);
 
   return (
     <div className="container mx-auto max-w-4xl space-y-8 p-6">
@@ -300,7 +345,7 @@ export default function QrDecoder() {
         </CardContent>
       </Card>
 
-      {decodedData && (
+      {decodedData && !wifiCredentials && (
         <div ref={resultsRef} className="scroll-mt-24">
           <Card className="from-background to-muted/20 bg-gradient-to-br">
             <CardHeader>
@@ -374,6 +419,134 @@ export default function QrDecoder() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {wifiCredentials && (
+        <Card
+          ref={resultsRef}
+          className="border-primary/25 relative overflow-hidden"
+        >
+          <div className="absolute top-4 right-4">
+            <Badge variant="outline" className="bg-primary/10 text-primary">
+              <Wifi className="mr-2 h-3.5 w-3.5" />
+              WiFi Network
+            </Badge>
+          </div>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Wifi className="h-5 w-5" />
+              WiFi Connection
+            </CardTitle>
+            <CardDescription>
+              Found WiFi network details in the QR code
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Network Name (SSID)</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={wifiCredentials.ssid}
+                    readOnly
+                    className="font-mono"
+                  />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => copyToClipboard(wifiCredentials.ssid)}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label>Password</Label>
+                  {wifiCredentials.security !== 'nopass' && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
+                    >
+                      {showPassword ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" /> Hide
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" /> Show
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type={
+                      wifiCredentials.security === 'nopass' || showPassword
+                        ? 'text'
+                        : 'password'
+                    }
+                    value={
+                      wifiCredentials.security === 'nopass'
+                        ? 'No Password'
+                        : wifiCredentials.password
+                    }
+                    readOnly
+                    className="font-mono"
+                  />
+                  {wifiCredentials.security !== 'nopass' && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={copyWiFiPassword}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-2">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Security</p>
+                  <div className="flex items-center gap-2">
+                    {wifiCredentials.security === 'nopass' ? (
+                      <WifiOff className="text-muted-foreground h-4 w-4" />
+                    ) : (
+                      <Wifi className="text-muted-foreground h-4 w-4" />
+                    )}
+                    <span className="text-muted-foreground text-sm">
+                      {wifiCredentials.security === 'nopass'
+                        ? 'Open Network'
+                        : wifiCredentials.security === 'WPA'
+                          ? 'WPA/WPA2'
+                          : 'WEP'}
+                    </span>
+                  </div>
+                </div>
+                {wifiCredentials.hidden && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">Visibility</p>
+                    <div className="flex items-center gap-2">
+                      <EyeOff className="text-muted-foreground h-4 w-4" />
+                      <span className="text-muted-foreground text-sm">
+                        Hidden Network
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <Button className="mt-4 w-full" onClick={copyWiFiPassword}>
+                <Wifi className="mr-2 h-4 w-4" />
+                Copy Password
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
