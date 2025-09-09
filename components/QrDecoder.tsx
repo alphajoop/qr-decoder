@@ -223,7 +223,7 @@ export default function QrDecoder() {
         </p>
       </div>
 
-      <Card className="border-muted-foreground/25 bg-card/50 relative border-2 border-dashed">
+      <Card className="border-muted-foreground/25 bg-card/50 relative border">
         <CardHeader className="text-center">
           <QrCode className="text-muted-foreground mx-auto h-12 w-12" />
           <CardTitle className="text-xl">Upload QR Code Image</CardTitle>
