@@ -34,6 +34,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import type { DecodedResult } from '@/types/qr';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
 interface WiFiCredentials {
   ssid: string;
@@ -55,6 +56,9 @@ export default function QrDecoder() {
   const [wifiCredentials, setWifiCredentials] =
     useState<WiFiCredentials | null>(null);
 
+  const t = useTranslations('Index');
+  const tWiFi = useTranslations('WiFi');
+
   const validateFile = (file: File) => {
     try {
       qrCodeFileSchema.parse({ file });
@@ -62,9 +66,16 @@ export default function QrDecoder() {
       return true;
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setValidationError(error.issues[0]?.message || 'Invalid file.');
+        const errorMessage = error.issues[0]?.message;
+        if (errorMessage?.includes('File size must be less than 5MB')) {
+          setValidationError(t('fileTooLarge'));
+        } else if (errorMessage?.includes('Unsupported file type')) {
+          setValidationError(t('invalidImageType'));
+        } else {
+          setValidationError(t('invalidFile'));
+        }
       } else {
-        setValidationError('An unexpected validation error occurred.');
+        setValidationError(t('invalidFile'));
       }
       return false;
     }
@@ -81,7 +92,7 @@ export default function QrDecoder() {
     } else {
       setSelectedFile(null);
       setPreviewUrl(null);
-      toast.error('Invalid file. Please select a valid image file.');
+      toast.error(validationError || t('invalidFile'));
     }
   };
 
@@ -132,7 +143,7 @@ export default function QrDecoder() {
   const copyWiFiPassword = () => {
     if (wifiCredentials?.password) {
       navigator.clipboard.writeText(wifiCredentials.password);
-      toast.success('WiFi password copied to clipboard');
+      toast.success(t('wifiPasswordCopied'));
     }
   };
 
@@ -160,20 +171,17 @@ export default function QrDecoder() {
           }
 
           setDecodedData(result);
-          toast.success('QR code decoded successfully');
+          toast.success(t('qrCodeDecoded'));
         } else {
           const errorMessage = (
-            result[0]?.symbol[0]?.error ||
-            'Could not decode QR code from the image.'
+            result[0]?.symbol[0]?.error || t('couldNotDecode')
           ).replace(/\//g, ' or ');
           setError(errorMessage);
           toast.error(errorMessage);
         }
       } catch (err) {
         const errorMessage = (
-          err instanceof Error
-            ? err.message
-            : 'An unexpected error occurred while processing the image.'
+          err instanceof Error ? err.message : t('unexpectedError')
         ).replace(/\//g, ' or ');
         setError(errorMessage);
         toast.error(errorMessage);
@@ -183,7 +191,7 @@ export default function QrDecoder() {
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
-    toast.success('Text copied to clipboard');
+    toast.success(t('textCopied'));
   };
 
   const downloadAsText = (text: string) => {
@@ -194,18 +202,19 @@ export default function QrDecoder() {
     a.download = 'qr-code-content.txt';
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Text downloaded successfully');
+    toast.success(t('textDownloaded'));
   };
 
   const getContentType = (data: string) => {
-    if (data.startsWith('WIFI:')) return 'WiFi';
-    if (data.startsWith('http://') || data.startsWith('https://')) return 'URL';
-    if (data.startsWith('mailto:')) return 'Email';
-    if (data.startsWith('tel:')) return 'Phone';
-    if (data.startsWith('sms:')) return 'SMS';
+    if (data.startsWith('WIFI:')) return t('wifi');
+    if (data.startsWith('http://') || data.startsWith('https://'))
+      return t('url');
+    if (data.startsWith('mailto:')) return t('email');
+    if (data.startsWith('tel:')) return t('phone');
+    if (data.startsWith('sms:')) return t('sms');
     if (data.includes('VCARD') || data.includes('BEGIN:VCARD'))
-      return 'Contact';
-    return 'Text';
+      return t('contact');
+    return t('text');
   };
 
   useEffect(() => {
@@ -217,30 +226,28 @@ export default function QrDecoder() {
   return (
     <div className="container mx-auto max-w-4xl space-y-8 p-6">
       <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">QR Code Decoder</h1>
-        <p className="text-muted-foreground">
-          Upload an image containing a QR code to decode its content instantly
-        </p>
+        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
+        <p className="text-muted-foreground">{t('description')}</p>
       </div>
 
       <Card className="border-muted-foreground/25 bg-card/50 relative border">
         <CardHeader className="text-center">
           <QrCode className="text-muted-foreground mx-auto h-12 w-12" />
-          <CardTitle className="text-xl">Upload QR Code Image</CardTitle>
+          <CardTitle className="text-xl">{t('uploadQrCode')}</CardTitle>
           <CardDescription>
-            Drag and drop an image file or click to browse
+            {t('dragAndDrop')} {t('or')} {t('clickToBrowse')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="file-upload">Image File</Label>
+              <Label htmlFor="file-upload">{t('imageFile')}</Label>
               {previewUrl ? (
                 <div className="space-y-4">
                   <div className="border-muted relative mx-auto h-48 w-48 rounded-lg border">
                     <Image
                       src={previewUrl}
-                      alt="QR Code Preview"
+                      alt={t('qrCodePreview')}
                       fill
                       className="object-contain"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -280,11 +287,10 @@ export default function QrDecoder() {
                         className="absolute top-1/2 left-1/2 flex h-full w-full -translate-x-1/2 -translate-y-1/2 transform cursor-pointer flex-wrap items-center justify-center"
                       >
                         <span className="text-primary hover:text-primary/80 text-sm font-medium">
-                          Click to upload
+                          {t('clickToUpload')}
                         </span>
                         <span className="text-muted-foreground text-sm">
-                          {' '}
-                          or drag and drop
+                          {t('or')} {t('dragAndDrop')}
                         </span>
                       </Label>
                       <Input
@@ -301,14 +307,14 @@ export default function QrDecoder() {
                       />
                     </div>
                     <p className="text-muted-foreground mt-2 text-xs">
-                      PNG, JPG, GIF, WebP up to 5MB
+                      {t('pngJpgGifWebp')} {t('upTo')} 5MB
                     </p>
                   </div>
                 </div>
               )}
 
               <p className="text-muted-foreground text-sm">
-                Upload an image containing a QR code to decode its content
+                {t('uploadImageWithQrCode')}
               </p>
 
               {validationError && !selectedFile && (
@@ -332,12 +338,12 @@ export default function QrDecoder() {
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Decoding QR Code...
+                  {t('decoding')}
                 </>
               ) : (
                 <>
                   <QrCode className="mr-2 h-4 w-4" />
-                  Decode QR Code
+                  {t('decode')}
                 </>
               )}
             </Button>
@@ -351,11 +357,11 @@ export default function QrDecoder() {
             <CardHeader>
               <div className="flex items-center gap-2">
                 <CheckCircle className="h-5 w-5 text-green-500" />
-                <CardTitle className="text-xl">Decoded Successfully</CardTitle>
+                <CardTitle className="text-xl">
+                  {t('decodedSuccessfully')}
+                </CardTitle>
               </div>
-              <CardDescription>
-                QR code content has been successfully extracted
-              </CardDescription>
+              <CardDescription>{t('qrCodeContentExtracted')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {decodedData[0].symbol.map((symbol, index) => (
@@ -379,7 +385,7 @@ export default function QrDecoder() {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <Label className="text-sm font-medium">
-                            Decoded Content:
+                            {t('decodedContent')}
                           </Label>
                           <div className="flex gap-1">
                             <Button
@@ -387,7 +393,7 @@ export default function QrDecoder() {
                               size="sm"
                               onClick={() => copyToClipboard(symbol.data)}
                               className="h-8 w-8 p-0"
-                              title="Copy to clipboard"
+                              title={t('copyToClipboard')}
                             >
                               <Copy className="h-4 w-4" />
                             </Button>
@@ -396,7 +402,7 @@ export default function QrDecoder() {
                               size="sm"
                               onClick={() => downloadAsText(symbol.data)}
                               className="h-8 w-8 p-0"
-                              title="Download as text"
+                              title={t('downloadAsText')}
                             >
                               <Download className="h-4 w-4" />
                             </Button>
@@ -410,7 +416,7 @@ export default function QrDecoder() {
                       </div>
 
                       <div className="text-muted-foreground text-xs">
-                        Characters: {symbol.data.length}
+                        {t('characters')}: {symbol.data.length}
                       </div>
                     </div>
                   )}
@@ -429,22 +435,20 @@ export default function QrDecoder() {
           <div className="absolute top-4 right-4">
             <Badge variant="outline" className="bg-primary/10 text-primary">
               <Wifi className="mr-2 h-3.5 w-3.5" />
-              WiFi Network
+              {t('wifiNetwork')}
             </Badge>
           </div>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-xl">
               <Wifi className="h-5 w-5" />
-              WiFi Connection
+              {t('wifiConnection')}
             </CardTitle>
-            <CardDescription>
-              Found WiFi network details in the QR code
-            </CardDescription>
+            <CardDescription>{t('wifiNetworkDetailsFound')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Network Name (SSID)</Label>
+                <Label>{tWiFi('networkName')}</Label>
                 <div className="flex items-center gap-2">
                   <Input
                     value={wifiCredentials.ssid}
@@ -463,7 +467,7 @@ export default function QrDecoder() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Password</Label>
+                  <Label>{tWiFi('password')}</Label>
                   {wifiCredentials.security !== 'nopass' && (
                     <button
                       type="button"
@@ -472,11 +476,11 @@ export default function QrDecoder() {
                     >
                       {showPassword ? (
                         <>
-                          <EyeOff className="h-3.5 w-3.5" /> Hide
+                          <EyeOff className="h-3.5 w-3.5" /> {tWiFi('hide')}
                         </>
                       ) : (
                         <>
-                          <Eye className="h-3.5 w-3.5" /> Show
+                          <Eye className="h-3.5 w-3.5" /> {tWiFi('show')}
                         </>
                       )}
                     </button>
@@ -491,7 +495,7 @@ export default function QrDecoder() {
                     }
                     value={
                       wifiCredentials.security === 'nopass'
-                        ? 'No Password'
+                        ? tWiFi('noPassword')
                         : wifiCredentials.password
                     }
                     readOnly
@@ -511,7 +515,7 @@ export default function QrDecoder() {
 
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div className="space-y-1">
-                  <p className="text-sm font-medium">Security</p>
+                  <p className="text-sm font-medium">{tWiFi('security')}</p>
                   <div className="flex items-center gap-2">
                     {wifiCredentials.security === 'nopass' ? (
                       <WifiOff className="text-muted-foreground h-4 w-4" />
@@ -520,20 +524,20 @@ export default function QrDecoder() {
                     )}
                     <span className="text-muted-foreground text-sm">
                       {wifiCredentials.security === 'nopass'
-                        ? 'Open Network'
+                        ? t('openNetwork')
                         : wifiCredentials.security === 'WPA'
-                          ? 'WPA/WPA2'
-                          : 'WEP'}
+                          ? t('wpaWpa2')
+                          : t('wep')}
                     </span>
                   </div>
                 </div>
                 {wifiCredentials.hidden && (
                   <div className="space-y-1">
-                    <p className="text-sm font-medium">Visibility</p>
+                    <p className="text-sm font-medium">{t('visibility')}</p>
                     <div className="flex items-center gap-2">
                       <EyeOff className="text-muted-foreground h-4 w-4" />
                       <span className="text-muted-foreground text-sm">
-                        Hidden Network
+                        {t('hiddenNetwork')}
                       </span>
                     </div>
                   </div>
@@ -542,7 +546,7 @@ export default function QrDecoder() {
 
               <Button className="mt-4 w-full" onClick={copyWiFiPassword}>
                 <Wifi className="mr-2 h-4 w-4" />
-                Copy Password
+                {tWiFi('copyPassword')}
               </Button>
             </div>
           </CardContent>
