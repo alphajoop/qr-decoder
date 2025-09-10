@@ -4,6 +4,27 @@
     "description": "Décodeur de QR Code en ligne gratuit. Téléchargez une image contenant un QR code et obtenez instantanément le texte, l'URL ou les informations de contact décodés. Aucune installation requise.",
     "keywords": "décodeur QR code, scanner QR code, lire QR code, lecteur QR en ligne, décoder QR à partir d'image, scanner QR gratuit, QR code vers texte"
   },
+  "NotFound": {
+    "title": "Page Non Trouvée",
+    "description": "La page que vous recherchez a peut-être été supprimée, son nom a changé ou est temporairement indisponible.",
+    "backHome": "Retour à l'accueil",
+    "retryPage": "Réessayer la page",
+    "goBack": "Retour",
+    "popularFeatures": "Fonctionnalités populaires du QR Code",
+    "uploadImage": "Télécharger une image",
+    "decodeQR": "Décoder le QR Code",
+    "copyContent": "Copier le contenu",
+    "downloadResults": "Télécharger les résultats",
+    "multipleFormats": "Multi-formats",
+    "whatYouCanDo": "Ce que vous pouvez faire :",
+    "error404": "Erreur 404 :",
+    "needHelp": "Besoin d'aide ? Contactez notre équipe de support.",
+    "helpTitle": "Besoin d'aide ?",
+    "helpDescription": "Voici quelques ressources et informations utiles",
+    "easyToUse": "Facile à utiliser",
+    "formatsDescription": "Prise en charge des images PNG, JPG, GIF et WebP",
+    "easyUseDescription": "Interface glisser-déposer simple avec des résultats instantanés"
+  },
   "Index": {
     "title": "Décodeur de QR Code",
     "description": "Téléchargez une image contenant un QR code pour décoder son contenu instantanément",

@@ -69,6 +69,27 @@
     "hiddenNetwork": "Hidden Network",
     "copyPassword": "Copy Password"
   },
+  "NotFound": {
+    "title": "Page Not Found",
+    "description": "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.",
+    "backHome": "Back to Home",
+    "retryPage": "Retry Page",
+    "goBack": "Go Back",
+    "popularFeatures": "Popular QR Code Features",
+    "uploadImage": "Upload Image",
+    "decodeQR": "Decode QR Code",
+    "copyContent": "Copy Content",
+    "downloadResults": "Download Results",
+    "multipleFormats": "Multiple Formats",
+    "whatYouCanDo": "What you can do:",
+    "error404": "Error 404:",
+    "needHelp": "Need help? Contact our support team.",
+    "helpTitle": "Need Help?",
+    "helpDescription": "Here are some helpful resources and information",
+    "easyToUse": "Easy to Use",
+    "formatsDescription": "Support for PNG, JPG, GIF, and WebP images",
+    "easyUseDescription": "Simple drag and drop interface with instant results"
+  },
   "WiFi": {
     "networkName": "Network Name (SSID)",
     "password": "Password",
